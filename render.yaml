@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: msar-ai-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && VITE_API_BASE_URL=https://msar-ai-api.onrender.com/AI-RnD-Workspace npm run build
+    staticPublishPath: dist
+
+  - type: web
+    name: msar-ai-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /AI-RnD-Workspace/health
+    envVars:
+      - key: DB_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: FRONTEND_ORIGINS
+        value: https://msar-ai-web.onrender.com
+      - key: DATASET_STORAGE_DIR
+        value: /tmp/msar-ai-datasets

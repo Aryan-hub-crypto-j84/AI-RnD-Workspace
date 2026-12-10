@@ -1,0 +1,40 @@
+services:
+  database:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: msar_ai
+      MYSQL_USER: msar
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-msar-local-only}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-local-root-only}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./backend/src/main/resources/db/migration:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      DB_URL: jdbc:mysql://database:3306/msar_ai?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USER: msar
+      DB_PASSWORD: ${MYSQL_PASSWORD:-msar-local-only}
+      DATASET_STORAGE_DIR: /var/lib/msar/datasets
+      FRONTEND_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+    ports:
+      - "8080:10000"
+    volumes:
+      - dataset-files:/var/lib/msar/datasets
+    depends_on:
+      database:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
+  dataset-files:
